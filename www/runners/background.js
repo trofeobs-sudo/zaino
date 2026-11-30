@@ -9,7 +9,7 @@ const H = {
   'User-Agent': 'CVVS/std/4.1.7 Android/10',
   'Z-Dev-Apikey': 'Tg1NWEwNGIgIC0K'
 };
-const KEYS = ['cred', 'seenG', 'seenA', 'fresh', 'sess'];
+const KEYS = ['cred', 'seenG', 'seenA', 'fresh', 'sess', 'done', 'mine', 'reminder', 'remDay'];
 
 function kvGet(k) {
   try {
@@ -94,6 +94,7 @@ async function check() {
   seenA.forEach(id => sa[id] = 1);
   const ng = grades.filter(x => !sg[String(x.evtId)]);
   const na = agenda.filter(x => !sa[String(x.evtId)]);
+  eveningReminder(agenda);
   if (!ng.length && !na.length) return;
 
   if (ng.length > 3) notify(ng.length + ' nuovi voti', 'Apri Zaino per vederli');
@@ -110,6 +111,27 @@ async function check() {
   kvSet('fresh', (kvGet('fresh') || []).concat(newIds).slice(-500));
 }
 
+/* ----- promemoria serale: cose non spuntate per il prossimo giorno di scuola ----- */
+function eveningReminder(agenda) {
+  if (kvGet('reminder') === false) return;
+  const now = new Date(), h = now.getHours(), today = ymd(now);
+  if (h < 18 || h >= 22 || kvGet('remDay') === today) return;
+  let next = addDays(now, 1);
+  if (next.getDay() === 0) next = addDays(next, 1);
+  const day = ymd(next);
+  const done = kvGet('done') || {};
+  const mine = kvGet('mine') || [];
+  const items = agenda
+    .filter(x => String(x.evtDatetimeBegin || '').slice(0, 10) === day && kindOf(x) === 'compito' && !done[String(x.evtId)])
+    .map(x => x.subjectDesc || 'Compito')
+    .concat(mine.filter(m => m.date === day && m.kind !== 'verifica' && !done[m.id]).map(m => m.subj || 'Promemoria'));
+  kvSet('remDay', today);
+  if (!items.length) return;
+  const label = next.getDay() === addDays(now, 1).getDay() ? 'domani' : 'lunedì';
+  const subj = [...new Set(items.map(x => x.charAt(0) + x.slice(1).toLowerCase()))].join(', ');
+  notify('Per ' + label + ' hai ancora ' + items.length + (items.length === 1 ? ' compito' : ' compiti') + ' da fare', subj);
+}
+
 /* ----- evento periodico ----- */
 addEventListener('checkRegistro', async (resolve, reject, args) => {
   try { await check(); } catch (e) { console.error('Zaino check: ' + e.message); }
@@ -122,6 +144,9 @@ addEventListener('saveState', (resolve, reject, args) => {
     if (args && args.cred) kvSet('cred', args.cred);
     if (args && args.seenG) kvSet('seenG', args.seenG);
     if (args && args.seenA) kvSet('seenA', args.seenA);
+    if (args && args.done) kvSet('done', args.done);
+    if (args && args.mine) kvSet('mine', args.mine);
+    if (args && typeof args.reminder === 'boolean') kvSet('reminder', args.reminder);
     resolve({ ok: true });
   } catch (e) { reject(e); }
 });

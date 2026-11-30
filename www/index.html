@@ -47,9 +47,10 @@ input{font:inherit}
 .view{animation:fade .28s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px}
-.stat .n{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 16px 14px;text-align:left;transition:transform .15s}
+.stat:active{transform:scale(.97)}
+.stat .n{font-size:32px;font-weight:800;letter-spacing:-.5px}
 .stat .l{font-size:12px;color:var(--muted);margin-top:2px}
 .stat.hl{background:linear-gradient(140deg,#7c5cff33,#151922 70%);border-color:#7c5cff55}
 .stat.red .n{color:var(--bad)}
@@ -62,6 +63,26 @@ h3.sec button{color:var(--accent2);font-size:13px;font-weight:600}
 .task{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;transition:opacity .3s,transform .2s,border-color .2s}
 .task.urgent{border-color:#ff5a6a66;background:linear-gradient(140deg,#ff5a6a14,var(--card) 60%)}
 .task.done{opacity:.5}
+.task.leaving{opacity:0!important;transform:translateX(40px);height:0!important;padding-top:0;padding-bottom:0;margin-bottom:0;border-width:0;transition:all .35s ease}
+.task.flash .chk{animation:pop .35s ease}
+@keyframes pop{50%{transform:scale(1.25)}}
+.tag.mio{background:#a48bff24;color:var(--accent2)}
+.tag.cd{background:#ffffff10;color:var(--text)}
+.tag.cd.soon{background:#ff5a6a24;color:var(--bad)}
+.del{font-size:12px;color:var(--muted);text-decoration:underline;margin-top:6px;display:inline-block}
+.fab{position:fixed;right:18px;bottom:calc(84px + var(--safe-b));width:58px;height:58px;border-radius:20px;background:var(--accent);display:grid;place-items:center;box-shadow:0 10px 30px #7c5cff66;z-index:9;transition:transform .15s}
+.fab:active{transform:scale(.92)}
+.fab svg{width:26px;height:26px}
+.sheet-bg{position:fixed;inset:0;background:#000a;z-index:30;display:flex;align-items:flex-end;animation:fade .2s}
+.sheet{background:var(--card);border-radius:26px 26px 0 0;border:1px solid var(--line);width:100%;max-width:640px;margin:0 auto;padding:20px 18px calc(20px + var(--safe-b))}
+.sheet h3{margin:0 0 14px;font-size:20px}
+.sheet textarea{width:100%;background:none;border:0;outline:0;color:var(--text);font:inherit;font-size:16px;resize:none;min-height:64px}
+.seg{display:flex;gap:8px;margin-bottom:12px}
+.seg button{flex:1;padding:11px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+#toast button{color:var(--accent2);font-weight:800;margin-left:14px;white-space:nowrap}
+#toast.act{display:flex;align-items:center;justify-content:space-between;width:max-content}
+#toast.act{pointer-events:auto}
 .task.done .notes{text-decoration:line-through}
 .chk{flex:none;width:28px;height:28px;border-radius:10px;border:2px solid #3a4354;display:grid;place-items:center;margin-top:2px;transition:all .2s}
 .chk svg{width:16px;height:16px;opacity:0;transform:scale(.5);transition:all .2s}
@@ -180,6 +201,7 @@ nav .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--bad);
 </nav>
 
 <div id="toast"></div>
+<div id="sheet"></div>
 
 <script>
 /* =========================================================
@@ -209,8 +231,9 @@ const S = {
   seen: LS.get('seen', null),
   fresh: LS.get('fresh', {}),
   demo: LS.get('demo', false),
-  cfg: Object.assign({ target: 6, showNotes: false }, LS.get('cfg', {})),
-  tab: 'home', filter: 'todo', period: 'all', open: {}, corsBlocked: false
+  mine: LS.get('mine', []),
+  cfg: Object.assign({ target: 6, showNotes: false, reminder: true }, LS.get('cfg', {})),
+  tab: 'home', filter: 'all', period: 'all', open: {}, corsBlocked: false
 };
 
 /* ---------- helpers ---------- */
@@ -243,9 +266,30 @@ function ago(ts) {
   return 'aggiornato il ' + new Date(ts).toLocaleDateString('it-IT');
 }
 let toastT;
-function toast(msg) {
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+function toast(msg, actionLabel, action) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('act', !!action);
+  if (action) {
+    const b = document.createElement('button');
+    b.textContent = actionLabel;
+    b.onclick = () => { t.classList.remove('show'); action(); };
+    t.appendChild(b);
+  }
+  t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), action ? 4500 : 3200);
+}
+// prossimo giorno di scuola (salta la domenica)
+function nextSchoolDay() {
+  let d = addDays(new Date(), 1);
+  if (d.getDay() === 0) d = addDays(d, 1);
+  return ymd(d);
+}
+function dayLabel(s) {
+  const dd = dayDiff(s);
+  if (dd === 0) return 'oggi';
+  if (dd === 1) return 'domani';
+  return new Date(s + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long' });
 }
 
 /* ---------- API ClasseViva ---------- */
@@ -394,7 +438,7 @@ async function refresh(manual) {
       }
     }
     detectNew(d);
-    if (!S.demo) bg('saveState', { cred: S.cred, seenG: S.seen.g, seenA: S.seen.a });
+    if (!S.demo) bg('saveState', { cred: S.cred, seenG: S.seen.g, seenA: S.seen.a, done: S.done, mine: S.mine, reminder: S.cfg.reminder });
     S.data = d; LS.set('data', d);
     S.corsBlocked = false;
     render();
@@ -407,9 +451,17 @@ async function refresh(manual) {
   }
 }
 
+// invia spunte e compiti personali al controllo in background (per il promemoria serale)
+let syncT;
+function syncBg() {
+  if (S.demo) return;
+  clearTimeout(syncT);
+  syncT = setTimeout(() => bg('saveState', { done: S.done, mine: S.mine, reminder: S.cfg.reminder }), 800);
+}
+
 /* ---------- dati derivati ---------- */
 function tasks() {
-  const list = (S.data ? S.data.agenda : []).filter(e => S.cfg.showNotes || e.kind !== 'nota');
+  const list = (S.data ? S.data.agenda : []).filter(e => S.cfg.showNotes || e.kind !== 'nota').concat(S.mine);
   return list.map(e => {
     const dd = dayDiff(e.date), done = !!S.done[e.id];
     return Object.assign({}, e, { dd, done, urgent: !done && dd >= 0 && dd <= 1 });
@@ -434,17 +486,25 @@ function overall(period) {
 const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
 
-function taskCard(t) {
-  const tag = t.kind === 'verifica' ? '<span class="tag verifica">Verifica</span>'
+function countdown(t) {
+  if (t.kind !== 'verifica' || t.dd < 0) return '';
+  const txt = t.dd === 0 ? 'Oggi' : t.dd === 1 ? 'Domani' : 'Tra ' + t.dd + ' giorni';
+  return `<span class="tag cd ${t.dd <= 2 ? 'soon' : ''}">${txt}</span>`;
+}
+function taskCard(t, opt) {
+  opt = opt || {};
+  const tag = t.mine ? `<span class="tag mio">Mio${t.kind === 'verifica' ? ' · verifica' : ''}</span>`
+    : t.kind === 'verifica' ? '<span class="tag verifica">Verifica</span>'
     : t.kind === 'compito' ? '<span class="tag compito">Compito</span>' : '<span class="tag">Nota</span>';
-  const urg = t.urgent ? '<span class="tag urg">' + (t.dd === 0 ? 'Per oggi' : 'Per domani') + '</span>' : '';
+  const urg = t.urgent && t.kind !== 'verifica' && !opt.noUrgent ? '<span class="tag urg">' + (t.dd === 0 ? 'Per oggi' : 'Per domani') + '</span>' : '';
   const nw = S.fresh[t.id] ? '<span class="new">NUOVO</span>' : '';
-  return `<div class="task ${t.done ? 'done' : ''} ${t.urgent ? 'urgent' : ''}">
+  return `<div class="task ${t.done ? 'done' : ''} ${t.urgent ? 'urgent' : ''}" data-tid="${esc(t.id)}" ${opt.hide ? 'data-hide="1"' : ''}>
     <button class="chk" data-act="toggle" data-id="${esc(t.id)}" aria-label="Segna come fatto">${CHECK}</button>
     <div class="tbody">
-      <div class="trow"><span class="subj">${esc(t.subj || t.author || 'Avviso')}</span>${tag}${urg}${nw}</div>
+      <div class="trow"><span class="subj">${esc(t.subj || t.author || 'Avviso')}</span>${tag}${countdown(t)}${urg}${nw}</div>
       <div class="notes">${esc(t.notes) || '<i>Nessuna descrizione</i>'}</div>
       ${t.author && t.subj ? `<div class="meta">${esc(t.author)}</div>` : ''}
+      ${t.mine ? `<button class="del" data-act="delmine" data-id="${esc(t.id)}">Elimina</button>` : ''}
     </div></div>`;
 }
 
@@ -456,51 +516,130 @@ function bannerHTML() {
 }
 
 function renderHome() {
-  const ts = tasks(), todo = ts.filter(t => !t.done && t.dd >= 0), urg = ts.filter(t => t.urgent);
-  const av = overall('all');
-  const ver = ts.filter(t => t.kind === 'verifica' && t.dd >= 0 && !t.done).slice(0, 3);
-  const recent = (S.data ? S.data.grades : []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+  const ts = tasks();
+  const todo = ts.filter(t => !t.done && t.dd >= 0).length;
+  const urg = ts.filter(t => t.urgent).length;
+  const ver = ts.filter(t => t.kind === 'verifica' && t.dd >= 0 && !t.done).slice(0, 4);
+  const day = nextSchoolDay();
+  const agenda = ts.filter(t => t.date === day && !t.done && t.kind !== 'verifica');
   return `
     <div class="stats">
-      <div class="stat hl"><div class="n">${todo.length}</div><div class="l">Da fare</div></div>
-      <div class="stat ${urg.length ? 'red' : ''}"><div class="n">${urg.length}</div><div class="l">Urgenti</div></div>
-      <div class="stat"><div class="n ${gcls(av)}">${fmt(av)}</div><div class="l">Media</div></div>
+      <button class="stat hl" data-act="tab" data-tab="compiti" data-filter="todo"><div class="n" id="stTodo">${todo}</div><div class="l">Compiti da fare</div></button>
+      <button class="stat ${urg ? 'red' : ''}" id="stUrgBox" data-act="tab" data-tab="compiti" data-filter="urgent"><div class="n" id="stUrg">${urg}</div><div class="l">Urgenti</div></button>
     </div>
-    <h3 class="sec">Urgenti ${urg.length ? `<button data-act="tab" data-tab="compiti" data-filter="urgent">Vedi tutti</button>` : ''}</h3>
-    ${urg.length ? urg.map(taskCard).join('') : '<div class="empty">Niente in scadenza per oggi o domani.</div>'}
-    <h3 class="sec">Ultimi voti <button data-act="tab" data-tab="voti">Tutti i voti</button></h3>
-    ${recent.length ? `<div class="grades-row">${recent.map(g => `
-      <div class="gchip">${S.fresh[g.id] ? '<span class="new">NUOVO</span>' : ''}
-        <div class="v ${g.counts ? gcls(g.val) : 'na'}">${esc(g.disp)}</div>
-        <div class="s">${esc(g.subj)}</div><div class="s">${shortDate(g.date)}</div></div>`).join('')}</div>`
-      : '<div class="empty">Ancora nessun voto.</div>'}
     <h3 class="sec">Prossime verifiche</h3>
-    ${ver.length ? ver.map(t => `<div class="dayhead">${niceDate(t.date)}</div>` + taskCard(t)).join('') : '<div class="empty">Nessuna verifica in programma.</div>'}
+    ${ver.length ? ver.map(t => taskCard(t, { hide: true })).join('') : '<div class="empty">Nessuna verifica in programma.</div>'}
+    <h3 class="sec">Agenda · per ${dayLabel(day)}</h3>
+    <div id="agendaList">
+      ${agenda.length ? agenda.map(t => taskCard(t, { hide: true, noUrgent: true })).join('') : emptyAgenda(day)}
+    </div>
   `;
 }
+function emptyAgenda(day) {
+  return `<div class="empty">Niente da fare per ${dayLabel(day)}. Tutto fatto!</div>`;
+}
+
+function taskGroups(ts) {
+  return {
+    all: ts,
+    todo: ts.filter(t => !t.done && t.dd >= 0),
+    urgent: ts.filter(t => t.urgent),
+    verifiche: ts.filter(t => t.kind === 'verifica' && t.dd >= 0),
+    done: ts.filter(t => t.done)
+  };
+}
+const FILTER_LABELS = { all: 'Tutti', todo: 'Da fare', urgent: 'Urgenti', verifiche: 'Verifiche', done: 'Fatti' };
 
 function renderTasks() {
   const ts = tasks();
-  const groups = {
-    todo: ts.filter(t => !t.done && t.dd >= 0),
-    urgent: ts.filter(t => t.urgent),
-    done: ts.filter(t => t.done),
-    all: ts
-  };
-  const labels = { todo: 'Da fare', urgent: 'Urgenti', done: 'Fatti', all: 'Tutti' };
-  const list = groups[S.filter];
-  let html = `<div class="chips">${Object.keys(labels).map(k =>
-    `<button class="chip ${S.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${labels[k]}<span class="c">${groups[k].length}</span></button>`).join('')}</div>`;
+  const groups = taskGroups(ts);
+  const list = groups[S.filter] || ts;
+  let html = `<div class="chips">${Object.keys(FILTER_LABELS).map(k =>
+    `<button class="chip ${S.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${FILTER_LABELS[k]}<span class="c" data-count="${k}">${groups[k].length}</span></button>`).join('')}</div>`;
   if (!list.length) {
-    const msg = { todo: 'Tutto fatto. Goditi il tempo libero.', urgent: 'Niente di urgente.', done: 'Non hai ancora spuntato niente.', all: 'Nessun compito nel periodo.' };
+    const msg = { all: 'Nessun compito nel periodo.', todo: 'Tutto fatto. Goditi il tempo libero.', urgent: 'Niente di urgente.', verifiche: 'Nessuna verifica in programma.', done: 'Non hai ancora spuntato niente.' };
     return html + `<div class="empty">${msg[S.filter]}</div>`;
   }
-  let last = '';
-  list.forEach(t => {
-    if (t.date !== last) { html += `<div class="dayhead">${niceDate(t.date)}</div>`; last = t.date; }
-    html += taskCard(t);
-  });
+  const upcoming = list.filter(t => t.dd >= 0);
+  const past = list.filter(t => t.dd < 0).sort((a, b) => b.date.localeCompare(a.date));
+  const block = arr => {
+    let h = '', last = '';
+    arr.forEach(t => {
+      if (t.date !== last) { h += `<div class="dayhead">${niceDate(t.date)}</div>`; last = t.date; }
+      h += taskCard(t);
+    });
+    return h;
+  };
+  html += block(upcoming);
+  if (past.length) html += `<h3 class="sec" style="margin-top:28px">Giorni passati</h3>` + block(past);
   return html;
+}
+
+// aggiorna numeri senza ridisegnare la pagina
+function updateCounts() {
+  const ts = tasks(), g = taskGroups(ts);
+  const a = $('#stTodo'), b = $('#stUrg'), box = $('#stUrgBox');
+  if (a) a.textContent = g.todo.length;
+  if (b) { b.textContent = g.urgent.length; box.classList.toggle('red', g.urgent.length > 0); }
+  document.querySelectorAll('[data-count]').forEach(el => el.textContent = g[el.dataset.count].length);
+}
+function removeCard(card) {
+  card.style.height = card.offsetHeight + 'px';
+  void card.offsetHeight;
+  card.classList.add('leaving');
+  setTimeout(() => {
+    const parent = card.parentElement;
+    card.remove();
+    if (parent && parent.id === 'agendaList' && !parent.querySelector('.task')) parent.innerHTML = emptyAgenda(nextSchoolDay());
+    if (S.tab === 'home' && parent && parent.id !== 'agendaList' && !parent.querySelector('.task')) render();
+  }, 360);
+}
+function toggleTask(id, card) {
+  const nowDone = !S.done[id];
+  if (nowDone) { S.done[id] = Date.now(); if (navigator.vibrate) navigator.vibrate(15); }
+  else delete S.done[id];
+  LS.set('done', S.done); syncBg();
+  if (card) {
+    card.classList.toggle('done', nowDone);
+    if (nowDone) card.classList.remove('urgent');
+    card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+    if (nowDone && card.dataset.hide === '1') {
+      setTimeout(() => removeCard(card), 650);
+      toast('Segnato come fatto', 'Annulla', () => { delete S.done[id]; LS.set('done', S.done); syncBg(); render(); });
+    }
+  }
+  updateCounts();
+}
+
+/* ---------- compiti personali ---------- */
+function openAddSheet() {
+  const subs = [...new Set(tasks().map(t => t.subj).filter(Boolean))].sort();
+  let kind = 'compito';
+  $('#sheet').innerHTML = `<div class="sheet-bg" data-act="closesheet"><div class="sheet">
+    <h3>Nuovo promemoria</h3>
+    <div class="seg"><button class="on" data-kind="compito">Compito</button><button data-kind="verifica">Verifica</button></div>
+    <div class="field"><label>Materia</label><input id="mSubj" list="mSubjList" placeholder="es. Matematica"><datalist id="mSubjList">${subs.map(s => `<option value="${esc(s)}">`).join('')}</datalist></div>
+    <div class="field"><label>Cosa devi fare</label><textarea id="mNotes" placeholder="es. Ripassare capitolo 4"></textarea></div>
+    <div class="field"><label>Per quando</label><input id="mDate" type="date" value="${nextSchoolDay()}"></div>
+    <button class="btn" id="mSave">Aggiungi</button>
+  </div></div>`;
+  const sh = $('#sheet');
+  sh.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+    kind = b.dataset.kind;
+    sh.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  });
+  $('#mSave').onclick = () => {
+    const notes = $('#mNotes').value.trim(), date = $('#mDate').value;
+    if (!notes || !date) { toast('Scrivi cosa devi fare e la data'); return; }
+    const subj = $('#mSubj').value.trim();
+    S.mine.push({ id: 'm' + Date.now(), code: 'MIO', date, subj, notes, author: '', kind, mine: true });
+    LS.set('mine', S.mine); syncBg();
+    sh.innerHTML = ''; render(); toast('Aggiunto');
+  };
+  setTimeout(() => $('#mNotes').focus(), 50);
+}
+function fabHTML() {
+  return `<button class="fab" data-act="addmine" aria-label="Aggiungi promemoria"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>`;
 }
 
 function ring(v) {
@@ -566,6 +705,7 @@ function renderSettings() {
     <div class="set">
       <div class="srow"><div><div class="k">Obiettivo media</div><div class="h">Usato per colori e calcolo "voto che ti serve"</div></div>
         <input class="num" id="target" type="number" min="1" max="10" step="0.5" value="${esc(S.cfg.target)}"></div>
+      <button class="srow" data-act="reminder"><div><div class="k">Promemoria serale</div><div class="h">Verso le 18, se per il giorno dopo hai ancora compiti non spuntati, ti arriva una notifica</div></div><span class="sw ${S.cfg.reminder ? 'on' : ''}"></span></button>
       <button class="srow" data-act="notes"><div><div class="k">Mostra anche le annotazioni</div><div class="h">Avvisi e note dell'agenda che non sono compiti o verifiche</div></div><span class="sw ${S.cfg.showNotes ? 'on' : ''}"></span></button>
     </div>
     <div class="set">
@@ -588,7 +728,7 @@ function render() {
     : ago(S.data && S.data.at);
   $('#banner').innerHTML = bannerHTML();
   const v = $('#view');
-  v.innerHTML = '<div class="view">' + ({ home: renderHome, compiti: renderTasks, voti: renderGrades, impo: renderSettings }[S.tab])() + '</div>';
+  v.innerHTML = '<div class="view">' + ({ home: renderHome, compiti: renderTasks, voti: renderGrades, impo: renderSettings }[S.tab])() + '</div>' + (S.tab === 'compiti' ? fabHTML() : '');
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   // badge novità
   const freshTasks = tasks().filter(t => S.fresh[t.id]).length;
@@ -625,11 +765,15 @@ document.addEventListener('click', async e => {
   const act = b.dataset.act;
   if (!act && b.dataset.tab) return setTab(b.dataset.tab);
   switch (act) {
-    case 'toggle': {
+    case 'toggle': toggleTask(b.dataset.id, b.closest('.task')); break;
+    case 'addmine': openAddSheet(); break;
+    case 'closesheet': if (e.target === b) $('#sheet').innerHTML = ''; break;
+    case 'delmine': {
       const id = b.dataset.id;
-      if (S.done[id]) delete S.done[id]; else { S.done[id] = Date.now(); if (navigator.vibrate) navigator.vibrate(15); }
-      LS.set('done', S.done); render(); break;
+      S.mine = S.mine.filter(m => m.id !== id); delete S.done[id];
+      LS.set('mine', S.mine); LS.set('done', S.done); syncBg(); render(); break;
     }
+    case 'reminder': S.cfg.reminder = !S.cfg.reminder; LS.set('cfg', S.cfg); syncBg(); render(); break;
     case 'filter': S.filter = b.dataset.f; render(); break;
     case 'period': S.period = b.dataset.p; render(); break;
     case 'subj': S.open[b.dataset.s] = !S.open[b.dataset.s]; b.parentElement.classList.toggle('open'); break;
@@ -672,8 +816,8 @@ function startDemo() {
 }
 function logout() {
   bg('clear');
-  ['cred', 'sess', 'data', 'seen', 'fresh', 'demo', 'done'].forEach(k => LS.del(k));
-  Object.assign(S, { cred: null, sess: null, data: null, seen: null, fresh: {}, demo: false, done: {}, tab: 'home', corsBlocked: false });
+  ['cred', 'sess', 'data', 'seen', 'fresh', 'demo', 'done', 'mine'].forEach(k => LS.del(k));
+  Object.assign(S, { cred: null, sess: null, data: null, seen: null, fresh: {}, demo: false, done: {}, mine: [], tab: 'home', corsBlocked: false });
   showLogin();
 }
 function showApp() {
