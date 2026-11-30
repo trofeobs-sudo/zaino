@@ -41,4 +41,7 @@ for (const p of ['android.permission.INTERNET', 'android.permission.POST_NOTIFIC
 }
 fs.writeFileSync(manifest, m);
 
+// 5) Numero di build leggibile dall'app (per il controllo aggiornamenti)
+fs.writeFileSync('android/app/src/main/assets/public/version.js', `window.ZAINO_BUILD = ${Number(run) || 0};\n`);
+
 console.log('Progetto Android pronto.');
