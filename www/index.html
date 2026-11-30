@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0d12">
+<title>Zaino</title>
+<style>
+:root{
+  --bg:#0b0d12;--card:#151922;--card2:#1b202b;--line:#252c39;--text:#e9edf4;--muted:#8a94a6;
+  --accent:#7c5cff;--accent2:#a48bff;--ok:#2fd27a;--warn:#ffb547;--bad:#ff5a6a;--blue:#4da3ff;
+  --r:22px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+input{font:inherit}
+.hidden{display:none!important}
+
+/* LOGIN */
+#login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:32px 24px calc(32px + var(--safe-b))}
+.logo{width:72px;height:72px;border-radius:24px;background:linear-gradient(135deg,var(--accent),#ff6fb5);display:grid;place-items:center;margin-bottom:22px;box-shadow:0 12px 40px #7c5cff55}
+.logo svg{width:38px;height:38px}
+#login h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+#login p.sub{color:var(--muted);margin:0 0 28px;line-height:1.45}
+.field{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 16px;margin-bottom:12px;transition:border-color .2s}
+.field:focus-within{border-color:var(--accent)}
+.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.field input{width:100%;background:none;border:0;outline:0;color:var(--text);font-size:16px}
+.btn{width:100%;padding:16px;border-radius:18px;background:var(--accent);font-weight:700;font-size:16px;margin-top:8px;transition:transform .15s,opacity .2s}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.6}
+.btn.ghost{background:var(--card);border:1px solid var(--line);font-weight:600}
+.err{background:#ff5a6a1a;border:1px solid #ff5a6a55;color:#ffb3bb;padding:12px 14px;border-radius:16px;font-size:14px;margin-top:14px;line-height:1.45}
+.fine{color:var(--muted);font-size:12px;margin-top:20px;line-height:1.5;text-align:center}
+
+/* APP */
+#app{padding:calc(14px + var(--safe-t)) 16px calc(96px + var(--safe-b));max-width:640px;margin:0 auto}
+.top{display:flex;align-items:center;justify-content:space-between;margin:6px 2px 18px}
+.top h2{margin:0;font-size:26px;letter-spacing:-.4px}
+.top .when{color:var(--muted);font-size:13px;margin-top:2px}
+.iconbtn{width:44px;height:44px;border-radius:15px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.iconbtn svg{width:20px;height:20px}
+.spin svg{animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.view{animation:fade .28s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 12px}
+.stat .n{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.stat .l{font-size:12px;color:var(--muted);margin-top:2px}
+.stat.hl{background:linear-gradient(140deg,#7c5cff33,#151922 70%);border-color:#7c5cff55}
+.stat.red .n{color:var(--bad)}
+
+h3.sec{font-size:15px;color:var(--muted);font-weight:600;margin:22px 4px 10px;display:flex;justify-content:space-between;align-items:center}
+h3.sec button{color:var(--accent2);font-size:13px;font-weight:600}
+
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:22px;text-align:center;color:var(--muted);font-size:14px}
+
+.task{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px;transition:opacity .3s,transform .2s,border-color .2s}
+.task.urgent{border-color:#ff5a6a66;background:linear-gradient(140deg,#ff5a6a14,var(--card) 60%)}
+.task.done{opacity:.5}
+.task.done .notes{text-decoration:line-through}
+.chk{flex:none;width:28px;height:28px;border-radius:10px;border:2px solid #3a4354;display:grid;place-items:center;margin-top:2px;transition:all .2s}
+.chk svg{width:16px;height:16px;opacity:0;transform:scale(.5);transition:all .2s}
+.task.done .chk{background:var(--ok);border-color:var(--ok)}
+.task.done .chk svg{opacity:1;transform:none}
+.tbody{flex:1;min-width:0}
+.trow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.subj{font-weight:700;font-size:14px}
+.tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--card2);color:var(--muted)}
+.tag.verifica{background:#ffb5471f;color:var(--warn)}
+.tag.compito{background:#4da3ff1f;color:var(--blue)}
+.tag.urg{background:#ff5a6a24;color:var(--bad)}
+.new{font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px;background:var(--accent);color:#fff;letter-spacing:.4px}
+.notes{font-size:14.5px;line-height:1.45;color:#d5dbe6;word-wrap:break-word}
+.meta{font-size:12px;color:var(--muted);margin-top:6px}
+.dayhead{font-size:13px;font-weight:700;color:var(--muted);margin:18px 6px 8px;text-transform:capitalize}
+.dayhead:first-child{margin-top:4px}
+
+.chips{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:9px 15px;border-radius:999px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--muted);transition:all .2s}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.chip .c{opacity:.6;margin-left:4px}
+
+.grades-row{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px;scrollbar-width:none}
+.grades-row::-webkit-scrollbar{display:none}
+.gchip{flex:none;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 14px;min-width:96px;position:relative}
+.gchip .v{font-size:24px;font-weight:800}
+.gchip .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.gchip .new{position:absolute;top:-6px;right:-4px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.na{color:var(--muted)}
+
+.avgbox{display:flex;align-items:center;gap:18px;background:linear-gradient(140deg,#7c5cff2e,var(--card) 65%);border:1px solid #7c5cff44;border-radius:26px;padding:18px;margin-bottom:16px}
+.ring{width:92px;height:92px;flex:none;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .t{position:absolute;inset:0;display:grid;place-items:center;font-size:24px;font-weight:800}
+.avgbox .l1{font-weight:700;font-size:17px}
+.avgbox .l2{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.4}
+
+.subjcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:10px;overflow:hidden}
+.subjhead{display:flex;align-items:center;gap:12px;padding:14px;width:100%;text-align:left}
+.subjhead .avg{width:52px;height:52px;border-radius:16px;background:var(--card2);display:grid;place-items:center;font-weight:800;font-size:17px;flex:none}
+.subjhead .nm{flex:1;min-width:0}
+.subjhead .nm b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dots{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.dot{font-size:11px;font-weight:700;padding:2px 6px;border-radius:7px;background:var(--card2)}
+.chev{width:18px;height:18px;color:var(--muted);transition:transform .25s}
+.subjcard.open .chev{transform:rotate(180deg)}
+.subjbody{display:none;border-top:1px solid var(--line);padding:6px 14px 14px}
+.subjcard.open .subjbody{display:block;animation:fade .25s}
+.gline{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #ffffff0a}
+.gline:last-of-type{border-bottom:0}
+.gline .v{width:44px;font-weight:800;font-size:18px}
+.gline .d{flex:1;font-size:13px;color:var(--muted);line-height:1.35}
+.gline .d b{color:var(--text);font-weight:600}
+.need{margin-top:10px;background:var(--card2);border-radius:14px;padding:11px 13px;font-size:13.5px;line-height:1.4}
+
+.set{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;overflow:hidden}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.srow:last-child{border-bottom:0}
+.srow .k{font-weight:600;font-size:15px}
+.srow .h{color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.35}
+.srow.danger .k{color:var(--bad)}
+.sw{width:50px;height:30px;border-radius:999px;background:#2c3444;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw.on{background:var(--accent)}
+.sw.on::after{transform:translateX(20px)}
+.num{width:64px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--text);padding:8px;text-align:center;font-size:16px;outline:0}
+
+.banner{background:#ffb5471a;border:1px solid #ffb54755;color:#ffd79a;border-radius:18px;padding:13px 14px;font-size:13.5px;line-height:1.45;margin-bottom:14px}
+.banner button{color:#fff;font-weight:700;text-decoration:underline;margin-top:6px;display:inline-block}
+
+nav{position:fixed;left:0;right:0;bottom:0;background:#0b0d12e6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 8px calc(8px + var(--safe-b));z-index:10}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:var(--muted);font-size:11px;font-weight:600;position:relative;transition:color .2s}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--text)}
+nav button.on svg{color:var(--accent2)}
+nav .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--bad);color:#fff;font-size:10px;font-weight:800;min-width:17px;height:17px;border-radius:999px;display:grid;place-items:center;padding:0 4px}
+
+#toast{position:fixed;left:50%;bottom:calc(92px + var(--safe-b));transform:translate(-50%,20px);background:#262d3b;border:1px solid #333c4d;color:var(--text);padding:12px 16px;border-radius:16px;font-size:14px;opacity:0;pointer-events:none;transition:all .3s;z-index:20;max-width:calc(100% - 32px);box-shadow:0 10px 30px #0008}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login" class="hidden">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M6 13h12"/><path d="M10 13v3h4v-3"/></svg></div>
+  <h1>Zaino</h1>
+  <p class="sub">Compiti, voti e medie dal tuo registro ClasseViva, sempre sotto controllo.</p>
+  <form id="loginForm" autocomplete="on">
+    <div class="field"><label>Codice utente o email</label><input id="uid" autocomplete="username" autocapitalize="none" required></div>
+    <div class="field"><label>Password</label><input id="pwd" type="password" autocomplete="current-password" required></div>
+    <button class="btn" id="loginBtn" type="submit">Accedi</button>
+  </form>
+  <button class="btn ghost" id="demoBtn">Prova con dati demo</button>
+  <div id="loginErr" class="err hidden"></div>
+  <p class="fine">App non ufficiale, per uso personale. Le credenziali restano solo su questo dispositivo.</p>
+</section>
+
+<!-- APP -->
+<main id="app" class="hidden">
+  <div class="top">
+    <div><h2 id="title">Ciao</h2><div class="when" id="when"></div></div>
+    <button class="iconbtn" id="syncBtn" aria-label="Aggiorna"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+  </div>
+  <div id="banner"></div>
+  <div id="view"></div>
+</main>
+
+<nav id="nav" class="hidden">
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+  <button data-tab="compiti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>Compiti</button>
+  <button data-tab="voti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Voti</button>
+  <button data-tab="impo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Impostazioni</button>
+</nav>
+
+<div id="toast"></div>
+
+<script>
+/* =========================================================
+   Zaino — client personale per ClasseViva (API REST non ufficiali)
+   Nel browser: solo modalità demo (CORS). In app Android (Capacitor
+   con CapacitorHttp attivo) le chiamate reali funzionano.
+   ========================================================= */
+const BASE = 'https://web.spaggiari.eu/rest/v1';
+const H = {
+  'Content-Type': 'application/json',
+  'User-Agent': 'CVVS/std/4.1.7 Android/10',
+  'Z-Dev-Apikey': 'Tg1NWEwNGIgIC0K'
+};
+const IS_NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+/* ---------- storage ---------- */
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('zaino_' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('zaino_' + k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem('zaino_' + k); } catch (e) {} }
+};
+const S = {
+  cred: LS.get('cred', null),
+  sess: LS.get('sess', null),
+  data: LS.get('data', null),
+  done: LS.get('done', {}),
+  seen: LS.get('seen', null),
+  fresh: LS.get('fresh', {}),
+  demo: LS.get('demo', false),
+  cfg: Object.assign({ target: 6, showNotes: false }, LS.get('cfg', {})),
+  tab: 'home', filter: 'todo', period: 'all', open: {}, corsBlocked: false
+};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const compact = d => ymd(d).replace(/-/g, '');
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const todayStr = () => ymd(new Date());
+const dayDiff = s => Math.round((new Date(s + 'T00:00:00') - new Date(todayStr() + 'T00:00:00')) / 864e5);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = v => (v == null || isNaN(v)) ? '–' : (Math.round(v * 100) / 100).toLocaleString('it-IT', { maximumFractionDigits: 2 });
+const gcls = v => v == null || isNaN(v) ? 'na' : v >= 6 ? 'ok' : v >= 5 ? 'warn' : 'bad';
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+function niceDate(s) {
+  const d = dayDiff(s);
+  if (d === 0) return 'Oggi';
+  if (d === 1) return 'Domani';
+  if (d === -1) return 'Ieri';
+  return new Date(s + 'T00:00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function shortDate(s) { return new Date(s + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }); }
+function ago(ts) {
+  if (!ts) return 'mai aggiornato';
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'aggiornato ora';
+  if (m < 60) return 'aggiornato ' + m + ' min fa';
+  const h = Math.round(m / 60);
+  if (h < 24) return 'aggiornato ' + h + ' h fa';
+  return 'aggiornato il ' + new Date(ts).toLocaleDateString('it-IT');
+}
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+/* ---------- API ClasseViva ---------- */
+async function postLogin(body) {
+  const r = await fetch(BASE + '/auth/login', { method: 'POST', headers: H, body: JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 422 || r.status === 401) throw new Error('Codice utente o password errati.');
+  if (!r.ok && !j.choices) throw new Error('Login non riuscito (errore ' + r.status + ').');
+  return j;
+}
+async function doLogin() {
+  const c = S.cred;
+  if (!c) throw new Error('Nessun account collegato.');
+  let j = await postLogin({ ident: null, pass: c.pass, uid: c.uid });
+  // Account con più profili (es. famiglia): prende il primo studente
+  if (!j.token && Array.isArray(j.choices) && j.choices.length) {
+    const st = j.choices.find(x => /^S/i.test(x.ident)) || j.choices[0];
+    j = await postLogin({ ident: st.ident, pass: c.pass, uid: c.uid });
+  }
+  if (!j.token || !j.ident) throw new Error('Login non riuscito.');
+  S.sess = {
+    token: j.token,
+    id: String(j.ident).replace(/\D/g, ''),
+    name: j.firstName ? j.firstName.charAt(0) + j.firstName.slice(1).toLowerCase() : '',
+    exp: j.expire ? new Date(j.expire).getTime() - 60000 : Date.now() + 80 * 60000
+  };
+  LS.set('sess', S.sess);
+}
+async function api(path) {
+  if (!S.sess || Date.now() > S.sess.exp) await doLogin();
+  const go = () => fetch(BASE + path, { headers: Object.assign({}, H, { 'Z-Auth-Token': S.sess.token }) });
+  let r = await go();
+  if (r.status === 401 || r.status === 403) { await doLogin(); r = await go(); }
+  if (!r.ok) throw new Error('Errore dal registro (' + r.status + ').');
+  return r.json();
+}
+
+function kindOf(e) {
+  if (e.evtCode === 'AGHW') return 'compito';
+  if (/verific|interrog|compito in classe|prova|test\b|esame/i.test(e.notes || '')) return 'verifica';
+  return 'nota';
+}
+function normGrade(x) {
+  const v = typeof x.decimalValue === 'number' ? x.decimalValue : null;
+  return {
+    id: String(x.evtId), subj: x.subjectDesc || 'Materia', date: x.evtDate || '',
+    val: v, disp: x.displayValue || (v != null ? String(v) : '?'),
+    counts: v != null && x.color !== 'blue' && !x.canceled,
+    type: x.componentDesc || '', note: x.notesForFamily || '',
+    period: x.periodPos ?? 0, periodDesc: x.periodDesc || ''
+  };
+}
+function normEvt(x) {
+  return {
+    id: String(x.evtId), code: x.evtCode, date: String(x.evtDatetimeBegin || '').slice(0, 10),
+    subj: x.subjectDesc || '', notes: x.notes || '', author: x.authorName || '', kind: kindOf(x)
+  };
+}
+async function fetchAll() {
+  if (S.demo) return demoData();
+  if (!S.sess || Date.now() > S.sess.exp) await doLogin();
+  const id = S.sess.id, now = new Date();
+  const [g, a] = await Promise.all([
+    api(`/students/${id}/grades`),
+    api(`/students/${id}/agenda/all/${compact(addDays(now, -14))}/${compact(addDays(now, 45))}`)
+  ]);
+  return {
+    grades: (g.grades || []).map(normGrade),
+    agenda: (a.agenda || []).map(normEvt).filter(e => e.date),
+    at: Date.now()
+  };
+}
+
+/* ---------- notifiche ---------- */
+let nseq = 1;
+async function notify(title, body) {
+  const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+  if (LN) {
+    try { await LN.schedule({ notifications: [{ id: (Date.now() % 2000000000) + (nseq++), title, body }] }); return; } catch (e) {}
+  }
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification(title, { body }); return; } catch (e) {}
+  }
+  toast(title + (body ? ' — ' + body : ''));
+}
+/* ---------- controllo in background (solo app Android) ---------- */
+const BG_LABEL = 'it.zaino.registro.check';
+async function bg(event, details) {
+  const BR = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundRunner;
+  if (!IS_NATIVE || !BR) return null;
+  try {
+    const r = await Promise.race([
+      BR.dispatchEvent({ label: BG_LABEL, event, details: details || {} }),
+      new Promise(res => setTimeout(() => res(null), 4000))
+    ]);
+    return r && r.value && typeof r.value === 'object' ? r.value : r;
+  } catch (e) { return null; }
+}
+
+async function askNotifPermission() {
+  const LN = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+  const BR = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BackgroundRunner;
+  try {
+    if (BR) { try { await BR.requestPermissions({ apis: ['notifications'] }); } catch (e) {} }
+    if (LN) { const r = await LN.requestPermissions(); return r.display === 'granted'; }
+    if ('Notification' in window) return (await Notification.requestPermission()) === 'granted';
+  } catch (e) {}
+  return false;
+}
+
+function detectNew(d) {
+  const watched = d.agenda.filter(e => e.kind !== 'nota');
+  const gIds = d.grades.map(g => g.id), aIds = watched.map(e => e.id);
+  if (!S.seen) { S.seen = { g: gIds, a: aIds }; LS.set('seen', S.seen); return; }
+  const sg = new Set(S.seen.g), sa = new Set(S.seen.a);
+  const ng = d.grades.filter(g => !sg.has(g.id));
+  const na = watched.filter(e => !sa.has(e.id));
+  ng.forEach(g => S.fresh[g.id] = 1);
+  na.forEach(e => S.fresh[e.id] = 1);
+  S.seen = { g: [...new Set([...S.seen.g, ...gIds])].slice(-3000), a: [...new Set([...S.seen.a, ...aIds])].slice(-3000) };
+  LS.set('seen', S.seen); LS.set('fresh', S.fresh);
+
+  if (ng.length > 3) notify(ng.length + ' nuovi voti', 'Apri Zaino per vederli');
+  else ng.forEach(g => notify('Nuovo voto in ' + g.subj + ': ' + g.disp, g.type || ''));
+  if (na.length > 3) notify(na.length + ' nuovi compiti e verifiche', 'Apri Zaino per vederli');
+  else na.forEach(e => notify(
+    (e.kind === 'verifica' ? 'Nuova verifica' : 'Nuovo compito') + ' · ' + niceDate(e.date),
+    (e.subj ? e.subj + ': ' : '') + e.notes.slice(0, 140)
+  ));
+}
+
+/* ---------- aggiornamento ---------- */
+let busy = false;
+async function refresh(manual) {
+  if (busy) return;
+  busy = true; $('#syncBtn').classList.add('spin');
+  try {
+    const d = await fetchAll();
+    if (!S.demo && S.seen) {
+      // unisce ciò che il controllo in background ha già notificato
+      const st = await bg('getState');
+      if (st && Array.isArray(st.seenG)) {
+        S.seen.g = [...new Set([...S.seen.g, ...st.seenG])];
+        S.seen.a = [...new Set([...S.seen.a, ...(st.seenA || [])])];
+        (st.fresh || []).forEach(id => S.fresh[id] = 1);
+      }
+    }
+    detectNew(d);
+    if (!S.demo) bg('saveState', { cred: S.cred, seenG: S.seen.g, seenA: S.seen.a });
+    S.data = d; LS.set('data', d);
+    S.corsBlocked = false;
+    render();
+    if (manual) toast('Aggiornato');
+  } catch (e) {
+    if (!IS_NATIVE && e instanceof TypeError) { S.corsBlocked = true; render(); }
+    else toast(e.message || 'Errore di connessione');
+  } finally {
+    busy = false; $('#syncBtn').classList.remove('spin');
+  }
+}
+
+/* ---------- dati derivati ---------- */
+function tasks() {
+  const list = (S.data ? S.data.agenda : []).filter(e => S.cfg.showNotes || e.kind !== 'nota');
+  return list.map(e => {
+    const dd = dayDiff(e.date), done = !!S.done[e.id];
+    return Object.assign({}, e, { dd, done, urgent: !done && dd >= 0 && dd <= 1 });
+  }).sort((a, b) => a.date.localeCompare(b.date) || a.subj.localeCompare(b.subj));
+}
+function subjects(period) {
+  const gs = (S.data ? S.data.grades : []).filter(g => period === 'all' || String(g.period) === String(period));
+  const map = {};
+  gs.forEach(g => { (map[g.subj] = map[g.subj] || []).push(g); });
+  return Object.keys(map).sort().map(name => {
+    const list = map[name].sort((a, b) => b.date.localeCompare(a.date));
+    const vals = list.filter(g => g.counts).map(g => g.val);
+    return { name, list, vals, avg: mean(vals) };
+  });
+}
+function overall(period) {
+  const avgs = subjects(period).map(s => s.avg).filter(v => v != null);
+  return mean(avgs);
+}
+
+/* ---------- render ---------- */
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+function taskCard(t) {
+  const tag = t.kind === 'verifica' ? '<span class="tag verifica">Verifica</span>'
+    : t.kind === 'compito' ? '<span class="tag compito">Compito</span>' : '<span class="tag">Nota</span>';
+  const urg = t.urgent ? '<span class="tag urg">' + (t.dd === 0 ? 'Per oggi' : 'Per domani') + '</span>' : '';
+  const nw = S.fresh[t.id] ? '<span class="new">NUOVO</span>' : '';
+  return `<div class="task ${t.done ? 'done' : ''} ${t.urgent ? 'urgent' : ''}">
+    <button class="chk" data-act="toggle" data-id="${esc(t.id)}" aria-label="Segna come fatto">${CHECK}</button>
+    <div class="tbody">
+      <div class="trow"><span class="subj">${esc(t.subj || t.author || 'Avviso')}</span>${tag}${urg}${nw}</div>
+      <div class="notes">${esc(t.notes) || '<i>Nessuna descrizione</i>'}</div>
+      ${t.author && t.subj ? `<div class="meta">${esc(t.author)}</div>` : ''}
+    </div></div>`;
+}
+
+function bannerHTML() {
+  if (!S.corsBlocked) return '';
+  return `<div class="banner"><b>Dati reali non disponibili nel browser.</b><br>
+    I server di ClasseViva bloccano le richieste fatte da una pagina web. Funzioneranno nell'app Android.
+    <br><button data-act="godemo">Usa la modalità demo</button></div>`;
+}
+
+function renderHome() {
+  const ts = tasks(), todo = ts.filter(t => !t.done && t.dd >= 0), urg = ts.filter(t => t.urgent);
+  const av = overall('all');
+  const ver = ts.filter(t => t.kind === 'verifica' && t.dd >= 0 && !t.done).slice(0, 3);
+  const recent = (S.data ? S.data.grades : []).slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
+  return `
+    <div class="stats">
+      <div class="stat hl"><div class="n">${todo.length}</div><div class="l">Da fare</div></div>
+      <div class="stat ${urg.length ? 'red' : ''}"><div class="n">${urg.length}</div><div class="l">Urgenti</div></div>
+      <div class="stat"><div class="n ${gcls(av)}">${fmt(av)}</div><div class="l">Media</div></div>
+    </div>
+    <h3 class="sec">Urgenti ${urg.length ? `<button data-act="tab" data-tab="compiti" data-filter="urgent">Vedi tutti</button>` : ''}</h3>
+    ${urg.length ? urg.map(taskCard).join('') : '<div class="empty">Niente in scadenza per oggi o domani.</div>'}
+    <h3 class="sec">Ultimi voti <button data-act="tab" data-tab="voti">Tutti i voti</button></h3>
+    ${recent.length ? `<div class="grades-row">${recent.map(g => `
+      <div class="gchip">${S.fresh[g.id] ? '<span class="new">NUOVO</span>' : ''}
+        <div class="v ${g.counts ? gcls(g.val) : 'na'}">${esc(g.disp)}</div>
+        <div class="s">${esc(g.subj)}</div><div class="s">${shortDate(g.date)}</div></div>`).join('')}</div>`
+      : '<div class="empty">Ancora nessun voto.</div>'}
+    <h3 class="sec">Prossime verifiche</h3>
+    ${ver.length ? ver.map(t => `<div class="dayhead">${niceDate(t.date)}</div>` + taskCard(t)).join('') : '<div class="empty">Nessuna verifica in programma.</div>'}
+  `;
+}
+
+function renderTasks() {
+  const ts = tasks();
+  const groups = {
+    todo: ts.filter(t => !t.done && t.dd >= 0),
+    urgent: ts.filter(t => t.urgent),
+    done: ts.filter(t => t.done),
+    all: ts
+  };
+  const labels = { todo: 'Da fare', urgent: 'Urgenti', done: 'Fatti', all: 'Tutti' };
+  const list = groups[S.filter];
+  let html = `<div class="chips">${Object.keys(labels).map(k =>
+    `<button class="chip ${S.filter === k ? 'on' : ''}" data-act="filter" data-f="${k}">${labels[k]}<span class="c">${groups[k].length}</span></button>`).join('')}</div>`;
+  if (!list.length) {
+    const msg = { todo: 'Tutto fatto. Goditi il tempo libero.', urgent: 'Niente di urgente.', done: 'Non hai ancora spuntato niente.', all: 'Nessun compito nel periodo.' };
+    return html + `<div class="empty">${msg[S.filter]}</div>`;
+  }
+  let last = '';
+  list.forEach(t => {
+    if (t.date !== last) { html += `<div class="dayhead">${niceDate(t.date)}</div>`; last = t.date; }
+    html += taskCard(t);
+  });
+  return html;
+}
+
+function ring(v) {
+  const pct = v == null ? 0 : Math.max(0, Math.min(1, v / 10));
+  const c = 2 * Math.PI * 40, col = { ok: 'var(--ok)', warn: 'var(--warn)', bad: 'var(--bad)', na: 'var(--muted)' }[gcls(v)];
+  return `<div class="ring"><svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" stroke="#ffffff14" stroke-width="9" fill="none"/>
+    <circle cx="46" cy="46" r="40" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - pct)}" style="transition:stroke-dashoffset .8s"/></svg>
+    <div class="t ${gcls(v)}">${fmt(v)}</div></div>`;
+}
+
+function needLine(s) {
+  const T = Number(S.cfg.target) || 6, n = s.vals.length, sum = s.vals.reduce((a, b) => a + b, 0);
+  if (!n) return '';
+  const need = T * (n + 1) - sum;
+  let txt;
+  if (s.avg >= T && need <= 1) txt = `Sei sopra il ${fmt(T)}: anche con un voto basso resti in media.`;
+  else if (need <= 10) txt = `Per avere almeno ${fmt(T)} di media ti serve un <b>${fmt(Math.max(need, 1))}</b> nel prossimo voto.`;
+  else {
+    const two = (T * (n + 2) - sum) / 2;
+    txt = two <= 10 ? `Con un solo voto non arrivi a ${fmt(T)}: ti servono due voti da almeno <b>${fmt(two)}</b>.` : `Per arrivare a ${fmt(T)} servono più voti alti.`;
+  }
+  return `<div class="need">${txt}</div>`;
+}
+
+function renderGrades() {
+  const gs = S.data ? S.data.grades : [];
+  const periods = [...new Map(gs.map(g => [String(g.period), g.periodDesc || ('Periodo ' + g.period)])).entries()].sort();
+  let html = '';
+  if (periods.length > 1) {
+    html += `<div class="chips"><button class="chip ${S.period === 'all' ? 'on' : ''}" data-act="period" data-p="all">Tutto l'anno</button>
+      ${periods.map(([p, d]) => `<button class="chip ${S.period === p ? 'on' : ''}" data-act="period" data-p="${esc(p)}">${esc(d)}</button>`).join('')}</div>`;
+  }
+  const subs = subjects(S.period), av = overall(S.period);
+  const counted = subs.reduce((a, s) => a + s.vals.length, 0);
+  const under = subs.filter(s => s.avg != null && s.avg < (Number(S.cfg.target) || 6));
+  html += `<div class="avgbox">${ring(av)}<div><div class="l1">Media generale</div>
+    <div class="l2">${counted} voti in ${subs.length} materie${under.length ? `<br><span class="bad">${under.length} sotto il ${fmt(Number(S.cfg.target) || 6)}</span>` : ''}</div></div></div>`;
+  if (!subs.length) return html + '<div class="empty">Ancora nessun voto.</div>';
+  html += subs.map(s => {
+    const hasNew = s.list.some(g => S.fresh[g.id]);
+    return `<div class="subjcard ${S.open[s.name] ? 'open' : ''}">
+      <button class="subjhead" data-act="subj" data-s="${esc(s.name)}">
+        <div class="avg ${gcls(s.avg)}">${fmt(s.avg)}</div>
+        <div class="nm"><b>${esc(s.name)} ${hasNew ? '<span class="new">NUOVO</span>' : ''}</b>
+          <div class="dots">${s.list.slice(0, 8).map(g => `<span class="dot ${g.counts ? gcls(g.val) : 'na'}">${esc(g.disp)}</span>`).join('')}</div></div>
+        ${CHEV}
+      </button>
+      <div class="subjbody">
+        ${s.list.map(g => `<div class="gline"><div class="v ${g.counts ? gcls(g.val) : 'na'}">${esc(g.disp)}</div>
+          <div class="d"><b>${esc(g.type || 'Voto')}</b> · ${shortDate(g.date)}${!g.counts ? ' · non fa media' : ''}${g.note ? '<br>' + esc(g.note) : ''}</div></div>`).join('')}
+        ${needLine(s)}
+      </div></div>`;
+  }).join('');
+  return html;
+}
+
+function renderSettings() {
+  const name = S.demo ? 'Profilo demo' : ((S.sess && S.sess.name) || (S.cred && S.cred.uid) || '');
+  return `
+    <div class="set">
+      <div class="srow"><div><div class="k">${esc(name)}</div><div class="h">${S.demo ? 'Dati di prova' : esc(S.cred ? S.cred.uid : '')} · ${ago(S.data && S.data.at)}</div></div></div>
+    </div>
+    <div class="set">
+      <div class="srow"><div><div class="k">Obiettivo media</div><div class="h">Usato per colori e calcolo "voto che ti serve"</div></div>
+        <input class="num" id="target" type="number" min="1" max="10" step="0.5" value="${esc(S.cfg.target)}"></div>
+      <button class="srow" data-act="notes"><div><div class="k">Mostra anche le annotazioni</div><div class="h">Avvisi e note dell'agenda che non sono compiti o verifiche</div></div><span class="sw ${S.cfg.showNotes ? 'on' : ''}"></span></button>
+    </div>
+    <div class="set">
+      <button class="srow" data-act="perm"><div><div class="k">Attiva notifiche</div><div class="h">Avviso per ogni nuovo voto, compito o verifica</div></div></button>
+      ${IS_NATIVE ? `<div class="srow"><div><div class="k">Notifiche ad app chiusa</div><div class="h">Il controllo gira circa ogni 15 minuti. Sul Samsung: Impostazioni › App › Zaino › Batteria › <b>Senza restrizioni</b>, altrimenti il telefono lo blocca.</div></div></div>` : ''}
+      <button class="srow" data-act="testnotif"><div><div class="k">Prova una notifica</div></div></button>
+      <button class="srow" data-act="cleardone"><div><div class="k">Azzera i compiti spuntati</div></div></button>
+    </div>
+    <div class="set">
+      <button class="srow danger" data-act="logout"><div><div class="k">${S.demo ? 'Esci dalla demo' : 'Esci dall\'account'}</div><div class="h">Cancella credenziali e dati salvati su questo dispositivo</div></div></button>
+    </div>
+    <p class="fine">Zaino · app non ufficiale per uso personale<br>${IS_NATIVE ? 'App Android' : 'Versione web'}</p>`;
+}
+
+function render() {
+  const titles = { home: 'Ciao' + (S.demo ? '' : (S.sess && S.sess.name ? ', ' + S.sess.name : '')), compiti: 'Compiti', voti: 'Voti', impo: 'Impostazioni' };
+  $('#title').textContent = titles[S.tab];
+  $('#when').textContent = S.tab === 'home'
+    ? new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + ago(S.data && S.data.at)
+    : ago(S.data && S.data.at);
+  $('#banner').innerHTML = bannerHTML();
+  const v = $('#view');
+  v.innerHTML = '<div class="view">' + ({ home: renderHome, compiti: renderTasks, voti: renderGrades, impo: renderSettings }[S.tab])() + '</div>';
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  // badge novità
+  const freshTasks = tasks().filter(t => S.fresh[t.id]).length;
+  const freshGrades = (S.data ? S.data.grades : []).filter(g => S.fresh[g.id]).length;
+  setBadge('compiti', freshTasks); setBadge('voti', freshGrades);
+  const tgt = $('#target');
+  if (tgt) tgt.addEventListener('change', () => {
+    const n = Math.min(10, Math.max(1, parseFloat(tgt.value) || 6));
+    S.cfg.target = n; LS.set('cfg', S.cfg); toast('Obiettivo: ' + fmt(n));
+  });
+}
+function setBadge(tab, n) {
+  const b = document.querySelector(`nav button[data-tab="${tab}"]`);
+  let el = b.querySelector('.badge');
+  if (n && S.tab !== tab) { if (!el) { el = document.createElement('span'); el.className = 'badge'; b.appendChild(el); } el.textContent = n; }
+  else if (el) el.remove();
+}
+
+function setTab(tab) {
+  if (tab === S.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  // lasciando una sezione, le novità viste smettono di essere "NUOVO"
+  if (S.data) {
+    if (S.tab === 'compiti') S.data.agenda.forEach(e => delete S.fresh[e.id]);
+    if (S.tab === 'voti') S.data.grades.forEach(g => delete S.fresh[g.id]);
+    LS.set('fresh', S.fresh);
+  }
+  S.tab = tab; render(); window.scrollTo(0, 0);
+}
+
+/* ---------- eventi ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act],[data-tab]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (!act && b.dataset.tab) return setTab(b.dataset.tab);
+  switch (act) {
+    case 'toggle': {
+      const id = b.dataset.id;
+      if (S.done[id]) delete S.done[id]; else { S.done[id] = Date.now(); if (navigator.vibrate) navigator.vibrate(15); }
+      LS.set('done', S.done); render(); break;
+    }
+    case 'filter': S.filter = b.dataset.f; render(); break;
+    case 'period': S.period = b.dataset.p; render(); break;
+    case 'subj': S.open[b.dataset.s] = !S.open[b.dataset.s]; b.parentElement.classList.toggle('open'); break;
+    case 'tab': if (b.dataset.filter) S.filter = b.dataset.filter; setTab(b.dataset.tab); break;
+    case 'notes': S.cfg.showNotes = !S.cfg.showNotes; LS.set('cfg', S.cfg); render(); break;
+    case 'perm': toast((await askNotifPermission()) ? 'Notifiche attive' : 'Permesso notifiche non concesso'); break;
+    case 'testnotif': notify('Nuovo compito · Domani', 'Matematica: esercizi pag. 112 n. 4-9'); break;
+    case 'cleardone': S.done = {}; LS.set('done', S.done); toast('Spunte azzerate'); render(); break;
+    case 'godemo': startDemo(); break;
+    case 'logout': logout(); break;
+  }
+});
+$('#syncBtn').addEventListener('click', () => refresh(true));
+$('#demoBtn').addEventListener('click', startDemo);
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const uid = $('#uid').value.trim(), pass = $('#pwd').value;
+  const err = $('#loginErr'), btn = $('#loginBtn');
+  err.classList.add('hidden'); btn.disabled = true; btn.textContent = 'Accesso...';
+  S.cred = { uid, pass }; S.demo = false; S.sess = null;
+  try {
+    await doLogin();
+    LS.set('cred', S.cred); LS.set('demo', false);
+    showApp(); refresh();
+    askNotifPermission();
+  } catch (ex) {
+    S.cred = null;
+    err.innerHTML = (!IS_NATIVE && ex instanceof TypeError)
+      ? '<b>Il browser blocca la connessione a ClasseViva.</b><br>È normale: i dati reali funzionano solo nell\'app Android. Intanto puoi provare tutto con i dati demo.'
+      : esc(ex.message || 'Errore di connessione');
+    err.classList.remove('hidden');
+  } finally { btn.disabled = false; btn.textContent = 'Accedi'; }
+});
+
+function startDemo() {
+  bg('clear');
+  S.demo = true; LS.set('demo', true); S.corsBlocked = false;
+  S.seen = null; S.fresh = {}; LS.del('seen'); LS.del('fresh');
+  showApp(); refresh();
+}
+function logout() {
+  bg('clear');
+  ['cred', 'sess', 'data', 'seen', 'fresh', 'demo', 'done'].forEach(k => LS.del(k));
+  Object.assign(S, { cred: null, sess: null, data: null, seen: null, fresh: {}, demo: false, done: {}, tab: 'home', corsBlocked: false });
+  showLogin();
+}
+function showApp() {
+  $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); $('#nav').classList.remove('hidden');
+  render();
+}
+function showLogin() {
+  $('#app').classList.add('hidden'); $('#nav').classList.add('hidden'); $('#login').classList.remove('hidden');
+}
+
+/* ---------- dati demo ---------- */
+function dispOf(v) {
+  const f = Math.floor(v), r = v - f;
+  if (r === 0) return String(f);
+  if (r === 0.5) return f + '½';
+  if (r === 0.25) return f + '+';
+  if (r === 0.75) return (f + 1) + '-';
+  return String(v);
+}
+function demoData() {
+  const t = new Date();
+  const subs = ['Matematica', 'Italiano', 'Inglese', 'Storia', 'Fisica', 'Scienze', 'Informatica', 'Arte'];
+  const vals = [[7, 6.5, 8, 5.75], [6, 5.5, 7.5], [8, 8.5, 7], [5, 6], [7, 4.5, 6.25], [9, 8], [8.5, 9, 10], [7]];
+  const grades = []; let id = 90000;
+  subs.forEach((s, i) => vals[i].forEach((v, j) => grades.push({
+    id: String(id++), subj: s, date: ymd(addDays(t, -(j * 11 + i + 1))), val: v, disp: dispOf(v),
+    counts: true, type: j % 2 ? 'Orale' : 'Scritto', note: '', period: 1, periodDesc: 'Trimestre'
+  })));
+  grades.push({ id: String(id++), subj: 'Inglese', date: ymd(addDays(t, -4)), val: null, disp: '+', counts: false, type: 'Pratico', note: 'Partecipazione attiva', period: 1, periodDesc: 'Trimestre' });
+  const A = [
+    [-3, 'MATEMATICA', 'Scheda sulle equazioni di secondo grado', 'AGHW'],
+    [-1, 'ARTE', 'Finire il disegno in prospettiva centrale', 'AGHW'],
+    [0, 'MATEMATICA', 'Esercizi pag. 112 n. 4-9', 'AGHW'],
+    [1, 'INGLESE', 'Workbook unit 5 + studiare i vocaboli', 'AGHW'],
+    [1, 'STORIA', 'Verifica scritta sulla Rivoluzione francese', 'AGNT'],
+    [2, 'ITALIANO', 'Analisi del testo pag. 245', 'AGHW'],
+    [3, 'FISICA', 'Ripassare moto rettilineo uniforme, es. 1-6', 'AGHW'],
+    [5, 'SCIENZE', 'Interrogazione sulla cellula', 'AGNT'],
+    [6, '', 'Uscita didattica al museo, portare autorizzazione firmata', 'AGNT'],
+    [8, 'INFORMATICA', 'Consegna progetto sito HTML', 'AGHW']
+  ];
+  const agenda = A.map(([d, s, n, c], i) => {
+    const e = { evtId: 70000 + i, evtCode: c, notes: n };
+    return { id: String(70000 + i), code: c, date: ymd(addDays(t, d)), subj: s ? s.charAt(0) + s.slice(1).toLowerCase() : '', notes: n, author: s ? 'Prof. Rossi' : 'Segreteria', kind: kindOf(e) };
+  });
+  return { grades, agenda, at: Date.now() };
+}
+
+/* ---------- avvio ---------- */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && (S.demo || S.cred) && Date.now() - ((S.data && S.data.at) || 0) > 5 * 60000) refresh();
+});
+setInterval(() => { if (S.demo || S.cred) refresh(); }, 15 * 60000);
+
+if (S.demo || S.cred) { showApp(); refresh(); } else showLogin();
+</script>
+</body>
+</html>

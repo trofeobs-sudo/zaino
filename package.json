@@ -1,0 +1,13 @@
+{
+  "name": "zaino",
+  "version": "1.0.0",
+  "private": true,
+  "description": "App personale per compiti, voti e medie da ClasseViva",
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/background-runner": "latest-7",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0"
+  }
+}

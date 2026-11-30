@@ -1,0 +1,24 @@
+{
+  "appId": "it.zaino.registro",
+  "appName": "Zaino",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b0d12"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    },
+    "LocalNotifications": {
+      "iconColor": "#7C5CFF"
+    },
+    "BackgroundRunner": {
+      "label": "it.zaino.registro.check",
+      "src": "runners/background.js",
+      "event": "checkRegistro",
+      "repeat": true,
+      "interval": 15,
+      "autoStart": true
+    }
+  }
+}
