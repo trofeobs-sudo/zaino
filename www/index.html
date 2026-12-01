@@ -461,8 +461,8 @@ function syncBg() {
 }
 
 /* ---------- dati derivati ---------- */
-function tasks() {
-  const list = (S.data ? S.data.agenda : []).filter(e => S.cfg.showNotes || e.kind !== 'nota').concat(S.mine);
+function tasks(withNotes) {
+  const list = (S.data ? S.data.agenda : []).filter(e => withNotes || S.cfg.showNotes || e.kind !== 'nota').concat(S.mine);
   return list.map(e => {
     const dd = dayDiff(e.date), done = !!S.done[e.id];
     return Object.assign({}, e, { dd, done, urgent: !done && dd >= 0 && dd <= 1 });
@@ -496,7 +496,7 @@ function taskCard(t, opt) {
   opt = opt || {};
   const tag = t.mine ? `<span class="tag mio">Mio${t.kind === 'verifica' ? ' · verifica' : ''}</span>`
     : t.kind === 'verifica' ? '<span class="tag verifica">Verifica</span>'
-    : t.kind === 'compito' ? '<span class="tag compito">Compito</span>' : '<span class="tag">Nota</span>';
+    : t.kind === 'compito' ? '<span class="tag compito">Compito</span>' : '<span class="tag">Annotazione</span>';
   const urg = t.urgent && t.kind !== 'verifica' && !opt.noUrgent ? '<span class="tag urg">' + (t.dd === 0 ? 'Per oggi' : 'Per domani') + '</span>' : '';
   const nw = S.fresh[t.id] ? '<span class="new">NUOVO</span>' : '';
   return `<div class="task ${t.done ? 'done' : ''} ${t.urgent ? 'urgent' : ''}" data-tid="${esc(t.id)}" ${opt.hide ? 'data-hide="1"' : ''}>
@@ -548,9 +548,12 @@ function renderHome() {
   const ts = tasks();
   const todo = ts.filter(t => !t.done && t.dd >= 0).length;
   const urg = ts.filter(t => t.urgent).length;
-  const ver = ts.filter(t => t.kind === 'verifica' && t.dd >= 0 && !t.done).slice(0, 4);
   const day = nextSchoolDay();
-  const agenda = ts.filter(t => t.date === day && !t.done && t.kind !== 'verifica');
+  // agenda del prossimo giorno: compiti, verifiche, annotazioni e promemoria tuoi
+  const order = { verifica: 0, compito: 1, nota: 2 };
+  const agenda = tasks(true).filter(t => t.date === day && !t.done)
+    .sort((a, b) => (order[a.kind] ?? 1) - (order[b.kind] ?? 1));
+  const ver = ts.filter(t => t.kind === 'verifica' && t.dd >= 0 && !t.done && t.date !== day).slice(0, 4);
   return `
     <div class="stats">
       <button class="stat hl" data-act="tab" data-tab="compiti" data-filter="todo"><div class="n" id="stTodo">${todo}</div><div class="l">Compiti da fare</div></button>
@@ -885,6 +888,7 @@ function demoData() {
     [0, 'MATEMATICA', 'Esercizi pag. 112 n. 4-9', 'AGHW'],
     [1, 'INGLESE', 'Workbook unit 5 + studiare i vocaboli', 'AGHW'],
     [1, 'STORIA', 'Verifica scritta sulla Rivoluzione francese', 'AGNT'],
+    [1, '', 'Entrata posticipata alle 9:00 per assemblea', 'AGNT'],
     [2, 'ITALIANO', 'Analisi del testo pag. 245', 'AGHW'],
     [3, 'FISICA', 'Ripassare moto rettilineo uniforme, es. 1-6', 'AGHW'],
     [5, 'SCIENZE', 'Interrogazione sulla cellula', 'AGNT'],
